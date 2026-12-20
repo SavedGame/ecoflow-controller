@@ -1,0 +1,21 @@
+# Rust build artifacts
+**/target/
+
+# Binaries & packaging artifacts
+*.exe
+*.dll
+*.pdb
+*.AppImage
+*.AppDir/
+squashfs-root/
+
+# Logs, temp files & internal release dumps
+*.log
+*.tmp
+release_context*.txt
+
+# IDE & OS metadata
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
