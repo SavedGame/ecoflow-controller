@@ -204,7 +204,10 @@ fn main() {
         return;
     }
 
-    // 2. Load config (touches mtime on startup)
+    // 2. Enable forced dark mode for Win32/uxtheme controls (works on Windows Light Mode)
+    ui::theme::init_dark_mode();
+
+    // 3. Load config (touches mtime on startup)
     let mut initial_cfg = load_config();
     log::set_enabled(initial_cfg.logging_enabled);
     log::info(&format!(

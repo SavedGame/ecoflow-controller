@@ -63,21 +63,34 @@ pub fn parse_adv(pkt: &RawAdvPacket) -> Option<ParsedBleDevice> {
 // 1. GREEN — EcoFlow (Gen 1 / Gen 2 / Gen 3)
 // ============================================================================
 
-/// Парсит EcoFlow ManufacturerData (0xB5B5): [0]=enc_type, [1..17]=SN (16 ASCII), [17]=SoC (0..=100).
+/// Парсит EcoFlow ManufacturerData (0xB5B5):
+/// - [0]      = enc_type / версия протокола (0x13 на Gen 1 DELTA Pro, 0x02/0x03 на Gen 2/3)
+/// - [1..17]  = SN (15–16 ASCII-символов; у Gen 1 дополнен хвостовым 0x00)
+/// - [17]     = SoC (0..=100; у Gen 1 старший бит 0x80 может нести флаг состояния -> берём `b17 & 0x7F`)
+/// - fallback = [22] (если `b17 & 0x7F > 100` и в пакете >= 23 байт)
 pub fn parse_ecoflow_mfr_data(data: &[u8]) -> (Option<String>, Option<u8>) {
     if data.len() < 17 {
         return (None, None);
     }
-    let sn_bytes = &data[1..17];
-    let sn = if sn_bytes
-        .iter()
-        .all(|b| b.is_ascii_alphanumeric() || *b == b'-' || *b == b'_')
+    let mut sn_slice = &data[1..17];
+    while sn_slice.last() == Some(&0) {
+        sn_slice = &sn_slice[..sn_slice.len() - 1];
+    }
+    let sn = if sn_slice.len() >= 12
+        && sn_slice
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'-' || *b == b'_')
     {
-        String::from_utf8(sn_bytes.to_vec()).ok()
+        String::from_utf8(sn_slice.to_vec()).ok()
     } else {
         None
     };
-    let soc = data.get(17).copied().filter(|&v| v <= 100);
+    let soc = data
+        .get(17)
+        .copied()
+        .map(|b| b & 0x7F)
+        .filter(|&v| v <= 100)
+        .or_else(|| data.get(22).copied().filter(|&v| v <= 100));
     (sn, soc)
 }
 
@@ -86,11 +99,13 @@ pub fn guess_ecoflow_name(sn: &str, adv_name: &str) -> String {
         "DELTA 3".into()
     } else if sn.starts_with("D2") {
         "DELTA 2".into()
+    } else if sn.starts_with("DC") || sn.starts_with("DP") {
+        "DELTA Pro".into()
     } else if sn.starts_with("R6") {
         "RIVER 2".into()
     } else if sn.starts_with("R3") {
         "RIVER 3".into()
-    } else if !adv_name.is_empty() {
+    } else if !adv_name.is_empty() && !adv_name.eq_ignore_ascii_case("ECOFLOW_BLE") {
         adv_name.trim_start_matches("EF-").chars().take(14).collect()
     } else {
         sn.chars().take(8).collect()
@@ -767,5 +782,27 @@ mod tests {
         sort_devices_double(&mut list);
         let ids: Vec<&str> = list.iter().map(|d| d.id.as_str()).collect();
         assert_eq!(ids, vec!["e2", "e1", "y2", "y1", "g1"]);
+    }
+
+    #[test]
+    fn parses_green_ecoflow_delta_pro_gen1() {
+        // Реальный BLE-дамп DELTA Pro Gen 1 (15-символьный SN + 0x00, b17 = 0xBA = 0x80 | 58)
+        let raw_b5b5 = vec![
+            0x13, 0x44, 0x43, 0x45, 0x42, 0x5A, 0x38, 0x5A, 0x46, 0x31, 0x31, 0x35, 0x31, 0x35,
+            0x35, 0x33, 0x00, 0xBA, 0x00, 0x00, 0x00, 0x00, 0x3A, 0x2A,
+        ];
+        let pkt = RawAdvPacket {
+            address: 0xD1E8_3FED_11EA,
+            local_name: "ECOFLOW_BLE".into(),
+            rssi: -80,
+            mfr_data: vec![(ECOFLOW_COMPANY_ID, raw_b5b5)],
+            service_uuids_16: vec![],
+            service_data_16: vec![],
+        };
+        let dev = parse_adv(&pkt).expect("DELTA Pro Gen 1 should parse");
+        assert_eq!(dev.tier, DeviceTier::Green);
+        assert_eq!(dev.id, "DCEBZ8ZF1151553");
+        assert_eq!(dev.name, "DELTA Pro");
+        assert_eq!(dev.soc, Some(58));
     }
 }

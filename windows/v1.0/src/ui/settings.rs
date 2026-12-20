@@ -9,7 +9,8 @@ use crate::i18n::{tr, Lang};
 use crate::power;
 use crate::ui::scanner::open_ble_scanner_modal;
 use crate::ui::theme::{
-    apply_dark_dwm, create_brush, create_segoe_font, rgb, to_wide, ACCENT_RED, BG_MAIN, TEXT_PRI,
+    apply_control_dark_theme, apply_dark_dwm, create_brush, create_segoe_font, rgb, to_wide,
+    ACCENT_RED, BG_MAIN, TEXT_MUT, TEXT_PRI,
 };
 use crate::ui::{WM_OPEN_LOG, WM_SETTINGS_CHANGED, WM_SETTINGS_CLOSED, WM_TEST_ALERT};
 use std::sync::{Arc, Mutex, Once};
@@ -25,7 +26,7 @@ use windows::Win32::UI::Controls::{
     INITCOMMONCONTROLSEX, ODS_SELECTED, TBM_SETPOS, TBM_SETRANGEMAX, TBM_SETRANGEMIN,
     TBM_SETTICFREQ, TBS_AUTOTICKS,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, IsWindowEnabled};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetDlgItem, GetWindowLongPtrW,
     GetWindowTextW, LoadCursorW, PostMessageW, RegisterClassW, SendMessageW, SetForegroundWindow,
@@ -33,9 +34,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     BS_GROUPBOX, BS_OWNERDRAW, BS_PUSHBUTTON, CB_ADDSTRING, CB_GETCURSEL, CB_RESETCONTENT,
     CB_SETCURSEL, CBN_SELCHANGE, CBS_DROPDOWNLIST, EN_CHANGE, ES_AUTOHSCROLL, ES_NUMBER,
     GWLP_USERDATA, HMENU, IDC_ARROW, ICON_BIG, ICON_SMALL, SW_SHOW, WINDOW_EX_STYLE, WINDOW_STYLE,
-    WM_CLOSE, WM_COMMAND, WM_CTLCOLORBTN, WM_CTLCOLOREDIT, WM_CTLCOLORSTATIC, WM_DESTROY,
-    WM_DRAWITEM, WM_HSCROLL, WM_SETFONT, WM_SETICON, WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD,
-    WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
+    WM_CLOSE, WM_COMMAND, WM_CTLCOLORBTN, WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC,
+    WM_DESTROY, WM_DRAWITEM, WM_HSCROLL, WM_SETFONT, WM_SETICON, WNDCLASSW, WS_BORDER, WS_CAPTION,
+    WS_CHILD, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
 };
 
 const SETTINGS_CLASS: &str = "EcoFlowV1SettingsClass";
@@ -258,6 +259,7 @@ unsafe fn create_ctrl(
     .unwrap_or_default();
     if !ctrl.0.is_null() {
         SendMessageW(ctrl, WM_SETFONT, WPARAM(font.0 as usize), LPARAM(1));
+        apply_control_dark_theme(ctrl, class, style.0);
     }
     ctrl
 }
@@ -761,17 +763,21 @@ unsafe extern "system" fn settings_wnd_proc(
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut SettingsState;
             if !ptr.is_null() {
                 let hdc = HDC(wparam.0 as *mut _);
-                SetTextColor(hdc, TEXT_PRI);
+                let ctrl = HWND(lparam.0 as *mut _);
+                let enabled = ctrl.0.is_null() || IsWindowEnabled(ctrl).as_bool();
+                SetTextColor(hdc, if enabled { TEXT_PRI } else { TEXT_MUT });
                 SetBkColor(hdc, BG_MAIN);
                 return LRESULT((*ptr).br_bg.0 as isize);
             }
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
-        WM_CTLCOLOREDIT => {
+        WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX => {
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut SettingsState;
             if !ptr.is_null() {
                 let hdc = HDC(wparam.0 as *mut _);
-                SetTextColor(hdc, TEXT_PRI);
+                let ctrl = HWND(lparam.0 as *mut _);
+                let enabled = ctrl.0.is_null() || IsWindowEnabled(ctrl).as_bool();
+                SetTextColor(hdc, if enabled { TEXT_PRI } else { TEXT_MUT });
                 SetBkColor(hdc, BG_MAIN);
                 return LRESULT((*ptr).br_bg.0 as isize);
             }

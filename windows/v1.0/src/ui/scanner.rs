@@ -9,8 +9,9 @@ use crate::ble_parsers::{sort_devices_double, DeviceTier, ParsedBleDevice};
 use crate::config::{AppConfig, StationConfig};
 use crate::i18n::{tr, Lang};
 use crate::ui::theme::{
-    apply_dark_dwm, create_brush, create_segoe_font, rgb, soc_color, to_wide, ACCENT_GREEN,
-    ACCENT_YELLOW, BG_CARD, BG_MAIN, BG_UPS, BORDER, TEXT_MUT, TEXT_PRI,
+    apply_control_dark_theme, apply_dark_dwm, create_brush, create_segoe_font, rgb,
+    set_window_theme, soc_color, to_wide, ACCENT_GREEN, ACCENT_YELLOW, BG_CARD, BG_MAIN, BG_UPS,
+    BORDER, TEXT_MUT, TEXT_PRI,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -285,6 +286,7 @@ unsafe fn create_btn(
     .unwrap_or_default();
     if !ctrl.0.is_null() {
         SendMessageW(ctrl, WM_SETFONT, WPARAM(font.0 as usize), LPARAM(1));
+        apply_control_dark_theme(ctrl, "BUTTON", BS_PUSHBUTTON as u32);
     }
     ctrl
 }
@@ -391,6 +393,7 @@ pub unsafe fn open_ble_scanner_modal(parent: HWND, lang: Lang, cfg: Arc<Mutex<Ap
     .unwrap_or_default();
     (*state_ptr).list_hwnd = list_hwnd;
     SetWindowLongPtrW(list_hwnd, GWLP_USERDATA, state_ptr as isize);
+    set_window_theme(list_hwnd, "DarkMode_Explorer", None);
 
     create_btn(dlg, s.btn_refresh, 16, 310, 102, 26, ID_BTN_REFRESH, f);
     let h_add = create_btn(dlg, s.btn_add_selected, 276, 310, 94, 26, ID_BTN_ADD, f);
