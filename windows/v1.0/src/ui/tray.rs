@@ -159,6 +159,7 @@ impl TrayIcon {
             let mut pt = POINT::default();
             let _ = GetCursorPos(&mut pt);
             let _ = SetForegroundWindow(self.hwnd);
+            let _menu_guard = crate::ui::widget::PopupMenuGuard::enter();
             let _ = TrackPopupMenu(
                 hmenu,
                 TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON,
@@ -168,6 +169,7 @@ impl TrayIcon {
                 self.hwnd,
                 None,
             );
+            drop(_menu_guard);
             let _ = DestroyMenu(hmenu);
         }
     }

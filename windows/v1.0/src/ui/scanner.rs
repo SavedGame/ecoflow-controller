@@ -629,6 +629,7 @@ unsafe extern "system" fn scanner_list_proc(
                             );
                             let mut pt = POINT::default();
                             let _ = GetCursorPos(&mut pt);
+                            let _menu_guard = crate::ui::widget::PopupMenuGuard::enter();
                             let cmd = TrackPopupMenu(
                                 hmenu,
                                 TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD,
@@ -638,6 +639,7 @@ unsafe extern "system" fn scanner_list_proc(
                                 hwnd,
                                 None,
                             );
+                            drop(_menu_guard);
                             let _ = DestroyMenu(hmenu);
                             if cmd.0 as u32 == ID_CTX_FORCE_ADD {
                                 let w_body = to_wide(s.scan_grey_warn_body);

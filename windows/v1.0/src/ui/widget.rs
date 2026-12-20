@@ -11,6 +11,7 @@ use crate::ui::theme::{
     TEXT_PRI,
 };
 use crate::ui::{WM_WIDGET_MOVED, WM_WIDGET_RCLICK};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Once;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -24,13 +25,15 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindow, GetWindowLongPtrW, GetWindowLongW,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowW, GetClassNameW,
+    GetForegroundWindow, GetGUIThreadInfo, GetWindow, GetWindowLongPtrW, GetWindowLongW,
     GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, LoadCursorW, PostMessageW,
     RegisterClassW, SendMessageW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, GWLP_USERDATA, GWL_EXSTYLE, GW_HWNDPREV, HTCAPTION, HWND_TOPMOST, IDC_ARROW,
-    LWA_ALPHA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_SHOWNOACTIVATE,
-    WM_DESTROY, WM_EXITSIZEMOVE, WM_LBUTTONDOWN, WM_NCLBUTTONDOWN, WM_PAINT, WM_RBUTTONUP,
-    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    ShowWindow, GUITHREADINFO, GUI_INMENUMODE, GUI_POPUPMENUMODE, GWLP_USERDATA, GWL_EXSTYLE,
+    GW_HWNDPREV, HTCAPTION, HWND_TOPMOST, IDC_ARROW, LWA_ALPHA, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SW_SHOWNOACTIVATE, WM_DESTROY, WM_EXITSIZEMOVE, WM_LBUTTONDOWN,
+    WM_NCLBUTTONDOWN, WM_PAINT, WM_RBUTTONUP, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 const WIDGET_CLASS: &str = "EcoFlowV1WidgetClass";
@@ -44,6 +47,62 @@ const MAX_W: i32 = 256;
 const SNAP_DIST: i32 = 18;
 
 static REG_ONCE: Once = Once::new();
+static OUR_MENU_OPEN: AtomicBool = AtomicBool::new(false);
+
+/// RAII-флаг открытого контекстного меню нашего процесса (на время `TrackPopupMenu`).
+pub struct PopupMenuGuard;
+
+impl PopupMenuGuard {
+    pub fn enter() -> Self {
+        OUR_MENU_OPEN.store(true, Ordering::SeqCst);
+        Self
+    }
+}
+
+impl Drop for PopupMenuGuard {
+    fn drop(&mut self) {
+        OUR_MENU_OPEN.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Проверяет, открыто ли сейчас любое контекстное меню (наше, классическое Win32 `#32768`,
+/// режим меню в активном GUI-потоке или XAML-меню Windows 11).
+fn is_context_menu_open() -> bool {
+    if OUR_MENU_OPEN.load(Ordering::SeqCst) {
+        return true;
+    }
+    unsafe {
+        let cls_menu = to_wide("#32768");
+        if let Ok(hmenu_wnd) = FindWindowW(PCWSTR(cls_menu.as_ptr()), PCWSTR::null()) {
+            if !hmenu_wnd.0.is_null() && IsWindowVisible(hmenu_wnd).as_bool() {
+                return true;
+            }
+        }
+
+        let mut gti = GUITHREADINFO {
+            cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        if GetGUIThreadInfo(0, &mut gti).is_ok()
+            && (gti.flags.0 & (GUI_INMENUMODE.0 | GUI_POPUPMENUMODE.0)) != 0
+        {
+            return true;
+        }
+
+        let fg = GetForegroundWindow();
+        if !fg.0.is_null() {
+            let mut buf = [0u16; 128];
+            let len = GetClassNameW(fg, &mut buf) as usize;
+            if len > 0 {
+                let cls = String::from_utf16_lossy(&buf[..len]);
+                if cls == "Xaml_WindowedPopupClass" || cls == "Windows.UI.Core.CoreWindow" {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WidgetAppearance {
@@ -334,7 +393,7 @@ impl WidgetWindow {
     /// Если другое приложение с «Поверх всех окон» (например, MPC-HC / KMPlayer)
     /// перекрыло виджет в Z-order, мягко поднимаем виджет обратно поверх него без захвата фокуса.
     pub fn ensure_topmost(&self) {
-        if self.hwnd.0.is_null() {
+        if self.hwnd.0.is_null() || is_context_menu_open() {
             return;
         }
         unsafe {
