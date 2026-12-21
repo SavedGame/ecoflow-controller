@@ -26,6 +26,29 @@ Downloads and details for each version are available on the [Releases](https://g
 
 Файли для завантаження та опис кожної версії знаходяться у розділі [Releases](https://github.com/SavedGame/ecoflow-controller/releases).
 
+---
+
+## Linux (v1.0.0)
+
+Standalone **x86_64 AppImage** (tray-only, no floating widget, no built-in auto-updater) built in a compatibility container for broad Linux distribution support (Wayland & X11). Works 100% offline over standard D-Bus interfaces (`BlueZ`, `StatusNotifierItem`, `org.freedesktop.Notifications`, `systemd-logind` — no `sudo` required).
+
+**Quick start:**
+```bash
+chmod +x EcoFlow_Controller_v1.0_x86_64.AppImage
+./EcoFlow_Controller_v1.0_x86_64.AppImage
+```
+- **GNOME:** requires the AppIndicator / KStatusNotifierItem Shell extension to display tray icons.
+- **No `libfuse2`:** run `./EcoFlow_Controller_v1.0_x86_64.AppImage --appimage-extract && ./squashfs-root/AppRun`.
+- **Note:** Linux v1.0.0 is provided **as-is** (no further active updates planned beyond the v1.0.0 baseline).
+
+### Linux (Українською)
+
+Автономний **x86_64 AppImage** (керування через системний трей, без плаваючого віджета та без автооновлення), зібраний у контейнері для максимальної сумісності бібліотек між дистрибутивами Linux (Wayland і X11). Працює повністю офлайн через стандартний D-Bus (`BlueZ`, `StatusNotifierItem`, `org.freedesktop.Notifications`, `systemd-logind` — права `sudo` не потрібні).
+
+- **GNOME:** для відображення іконок у треї потрібне розширення AppIndicator / KStatusNotifierItem.
+- **Без `libfuse2`:** запустіть `./EcoFlow_Controller_v1.0_x86_64.AppImage --appimage-extract && ./squashfs-root/AppRun`.
+- **Примітка:** версія Linux v1.0.0 постачається **«як є»** (as-is).
+
 ## License
 
 [GPL-3.0](LICENSE)
