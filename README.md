@@ -28,26 +28,66 @@ Downloads and details for each version are available on the [Releases](https://g
 
 ---
 
-## Linux (v1.0.0)
+## Linux
 
-Standalone **x86_64 AppImage** (tray-only, no floating widget, no built-in auto-updater) built in a compatibility container for broad Linux distribution support (Wayland & X11). Works 100% offline over standard D-Bus interfaces (`BlueZ`, `StatusNotifierItem`, `org.freedesktop.Notifications`, `systemd-logind` — no `sudo` required).
+### English
 
-**Quick start:**
+Lightweight portable `.AppImage` build for Linux (`GLIBC 2.35+`: Ubuntu 22.04+, Debian 12+, Fedora).
+
+This is a **tray-only** utility with no separate window — all controls and settings are accessed via **right-click on the tray icon**. Requires system Bluetooth (`BlueZ`).
+
+**How to run:**
+1. **Via file manager:** Right-click the `.AppImage` file → **Properties** → enable **Executable as Program** (checkbox or toggle, depending on your desktop environment). Then launch it via **Right-click → Run as a Program** (or double-click, if your file manager supports it).
+2. **Or via terminal:**
 ```bash
 chmod +x EcoFlow_Controller_v1.0_x86_64.AppImage
 ./EcoFlow_Controller_v1.0_x86_64.AppImage
 ```
-- **GNOME:** requires the AppIndicator / KStatusNotifierItem Shell extension to display tray icons.
-- **No `libfuse2`:** run `./EcoFlow_Controller_v1.0_x86_64.AppImage --appimage-extract && ./squashfs-root/AppRun`.
-- **Note:** Linux v1.0.0 is provided **as-is** (no further active updates planned beyond the v1.0.0 baseline).
 
-### Linux (Українською)
+**Troubleshooting (No tray icon on stock GNOME):**
+Stock GNOME disables the system tray by default. To restore it:
+1. Install the **[AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/)** extension via **Extension Manager** or `extensions.gnome.org`.
+2. Or use the classic package method:
+   - **Fedora:** `sudo dnf install gnome-shell-extension-appindicator`
+   - **Ubuntu / Debian:** `sudo apt install gnome-shell-extension-appindicator`
+   - Enable it: `gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com`
+3. **Log out and log back in** (or reboot) for the tray to appear.
 
-Автономний **x86_64 AppImage** (керування через системний трей, без плаваючого віджета та без автооновлення), зібраний у контейнері для максимальної сумісності бібліотек між дистрибутивами Linux (Wayland і X11). Працює повністю офлайн через стандартний D-Bus (`BlueZ`, `StatusNotifierItem`, `org.freedesktop.Notifications`, `systemd-logind` — права `sudo` не потрібні).
+**Status:** Provided **as is**. No further feature updates are planned for the Linux version.
 
-- **GNOME:** для відображення іконок у треї потрібне розширення AppIndicator / KStatusNotifierItem.
-- **Без `libfuse2`:** запустіть `./EcoFlow_Controller_v1.0_x86_64.AppImage --appimage-extract && ./squashfs-root/AppRun`.
-- **Примітка:** версія Linux v1.0.0 постачається **«як є»** (as-is).
+---
+
+### Українська
+
+Легка портативна збірка `.AppImage` для Linux (`GLIBC 2.35+`: Ubuntu 22.04+, Debian 12+, Fedora).
+
+Програма працює **лише через системний трей** без окремого вікна — усе керування та налаштування доступні через **правий клік по іконці в треї**. Потрібен системний Bluetooth (`BlueZ`).
+
+**Запуск:**
+1. **Через файловий менеджер:** Натисніть ПКМ по файлу `.AppImage` → **Властивості** → увімкніть **«Виконуваний як програму»** (галочка або перемикач, залежно від середовища). Після цього запустіть файл через **ПКМ → Запустити як програму** (або подвійним кліком, якщо ваш файловий менеджер це підтримує).
+2. **Або через термінал:**
+```bash
+chmod +x EcoFlow_Controller_v1.0_x86_64.AppImage
+./EcoFlow_Controller_v1.0_x86_64.AppImage
+```
+
+**Вирішення проблем (немає іконки у стоковому GNOME):**
+У стоковому GNOME системний трей вимкнено за замовчуванням. Щоб його повернути:
+1. Встановіть розширення **[AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/)** через **Extension Manager** або `extensions.gnome.org`.
+2. Або старим способом через пакетний менеджер:
+   - **Fedora:** `sudo dnf install gnome-shell-extension-appindicator`
+   - **Ubuntu / Debian:** `sudo apt install gnome-shell-extension-appindicator`
+   - Увімкніть: `gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com`
+3. **Вийдіть із сесії та зайдіть знову (Logout → Login)** або перезавантажте комп'ютер — після цього трей запрацює.
+
+**Статус:** Надається **«як є» (as is)**. Подальші оновлення функціоналу для Linux-версії не плануються.
+
+---
+
+### Download / Завантажити
+
+[EcoFlow_Controller_v1.0_x86_64.AppImage (v1.0.0)](https://github.com/SavedGame/ecoflow-controller/releases/download/v1.0.0/EcoFlow_Controller_v1.0_x86_64.AppImage)
+
 
 ## License
 
